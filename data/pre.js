@@ -172,7 +172,7 @@ window.BOOK = { parts: { pre: [], post: [] }, units: {} };
     ]]
   ]);
 
-  B.chapter('pre', 7, 'MTT opening ranges', [
+  B.chapter('pre', 7, 'Tournament opening ranges', [
     ['7a', 'Playing by stack depth', [
       ['Up to 10bb', 'Folded to you with 10bb or less. What is the plan?', ['Jam or fold', 'Min-raise or fold', 'Limp or fold', 'Raise 3bb or fold'], 'A raise commits you anyway, so take the fold equity now.'],
       ['Commitment rule', 'Your raise would use more than a third of your stack. What should you do?', ['Go all-in instead', 'Raise and fold to a jam', 'Just call instead', 'Raise the minimum'], 'You would be priced in to call a jam. All-in gets more folds.'],
@@ -193,7 +193,7 @@ window.BOOK = { parts: { pre: [], post: [] }, units: {} };
     ]]
   ]);
 
-  B.chapter('pre', 8, 'MTT defence', [
+  B.chapter('pre', 8, 'Tournament defence', [
     ['8a', 'Big blind defence', [
       ['BB with antes', 'Why does the big blind defend so wide in tournaments?', ['Antes and small opens give a great price', 'The BB has position after the flop', 'Nobody bluffs in tournaments', 'Chips are worth less late on'], 'Against a min-raise with antes you often need less than 20% equity.'],
       ['Depth and defending', 'BB against a UTG open: how does your fold rate change from 25bb to 40bb?', ['It rises, about 27% to 45%', 'It falls, about 45% to 27%', 'It stays at about 35%', 'It drops to nearly 0%'], 'Deeper stacks hurt the player out of position, and opens get bigger too.'],
@@ -213,7 +213,7 @@ window.BOOK = { parts: { pre: [], post: [] }, units: {} };
     ]]
   ]);
 
-  B.chapter('pre', 9, 'MTT vs 3-bets', [
+  B.chapter('pre', 9, 'Tournaments: facing 3-bets', [
     ['9a', 'Facing 3-bets and jams', [
       ['Average answer to a jam', 'You open at 10 to 25bb and face a re-jam. What is the average response?', ['Fold 55%, call 45%', 'Fold 80%, call 20%', 'Fold 30%, call 70%', 'Fold 95%, call 5%'], 'Folding much more lets them jam any two cards.'],
       ['Order of questions', 'Which of these should not affect your reply to a 3-bet?', ['How you ran in the last hour', 'Your position on the 3-bettor', 'The size of the 3-bet', 'Players still left to act'], 'What counts: positions, players behind, size, range shape, risk premium and how often they bluff.'],

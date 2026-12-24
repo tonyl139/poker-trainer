@@ -2,12 +2,12 @@
 const {chromium,devices}=require('playwright');const part=process.argv[2];
 (async()=>{const b=await chromium.launch();const errs=[];const ok=(c,m)=>{if(!c)errs.push(m)};
 const open=async(dev,o={})=>{const c=await b.newContext({...devices[dev],deviceScaleFactor:1,reducedMotion:'reduce',...o});const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push('console '+m.text()));await p.goto('http://localhost:8123/');return [c,p]};
-const wide=async(p,w)=>{const x=await p.evaluate(()=>{const s=document.getElementById('sBody');return [document.documentElement.scrollWidth-innerWidth,s.scrollWidth-s.clientWidth,[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&(b.getBoundingClientRect().height<43.5||b.scrollWidth>b.clientWidth+1)).map(b=>b.textContent+'|'+Math.round(b.getBoundingClientRect().height))]});ok(x[0]<=0&&x[1]<=0,w+' overflow '+x.slice(0,2));ok(!x[2].length,w+' small/overflowing buttons '+x[2].slice(0,4))};
+const wide=async(p,w)=>{const x=await p.evaluate(()=>{const s=document.getElementById('sBody');const cut=[...document.querySelectorAll('.list,.chapter,.teach,.hero')].filter(e=>e.offsetParent&&(e.scrollHeight>e.clientHeight+2||e.scrollWidth>e.clientWidth+1)).map(e=>e.className+' '+e.scrollHeight+'>'+e.clientHeight);return [document.documentElement.scrollWidth-innerWidth,s.scrollWidth-s.clientWidth,[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&(b.getBoundingClientRect().height<43.5||b.scrollWidth>b.clientWidth+1)).map(b=>b.textContent+'|'+Math.round(b.getBoundingClientRect().height)),cut]});ok(!x[3].length,w+' clipped '+x[3]);ok(x[0]<=0&&x[1]<=0,w+' overflow '+x.slice(0,2));ok(!x[2].length,w+' small/overflowing buttons '+x[2].slice(0,4))};
 const right=p=>p.evaluate(()=>{const c=Object.values(BOOK.units).flatMap(u=>u.cards).find(c=>c.q===document.querySelector('.question').textContent);[...document.querySelectorAll('.opt')].find(x=>x.textContent===c.opts[0]).click()});
 const dev=process.argv[3]||'iPhone SE';
 if(part==='cards'){ // every unit in both parts, one deliberate miss each, all right after; checks layout of every card
  const [c,p]=await open(dev);const us=await p.evaluate(()=>Object.keys(BOOK.units));const mine=us.filter((u,i)=>i%2==(process.argv[4]||0));
- for(const u of mine){await p.evaluate(u=>{const pt=BOOK.units[u].part;document.querySelector('[data-tab='+pt+']').click();document.querySelector('[data-act="unit:'+u+'"]').click()},u);await p.waitForTimeout(80);
+ for(const u of mine){await p.evaluate(u=>{const pt=BOOK.units[u].part;document.querySelector('[data-tab='+pt+']').click();document.querySelector('[data-act=map]').click();document.querySelector('#sBody [data-act="unit:'+u+'"]').click()},u);await p.waitForTimeout(80);
   let i=0;while(await p.$('.opt')&&i<40){if(i===0){await p.evaluate(()=>{const c=Object.values(BOOK.units).flatMap(u=>u.cards).find(c=>c.q===document.querySelector('.question').textContent);[...document.querySelectorAll('.opt')].find(x=>x.textContent!==c.opts[0]).click()})}else await right(p);await wide(p,u+'#'+i);await p.evaluate(()=>document.getElementById('cont').click());i++}
   ok(await p.$('.done'),u+' no done');await p.evaluate(()=>document.getElementById('hm').click());await p.waitForTimeout(480);}
  const n=await p.evaluate(()=>Object.values(JSON.parse(localStorage['pokertrainer.v1']).cards).filter(c=>c.learnt).length);const e=await p.evaluate(m=>m.reduce((a,u)=>a+BOOK.units[u].cards.length,0),mine);ok(n===e,'learnt '+n+' vs '+e);console.log(mine.length,'units',n,'cards');await c.close();}
@@ -29,7 +29,13 @@ if(part==='play'){const [c,p]=await open(dev);const ids=await p.evaluate(()=>__t
  for(const id of ids.filter((x,i)=>i%N===k)){await p.evaluate(id=>__t.start(id),id);let i=0;for(;i<9;i++){await p.waitForSelector('.act, .score',{timeout:5000});if(await p.$('.score'))break;await wide(p,id);const a=await p.$$('.act');await a[(i+n)%a.length].click();dec++;const t=await p.textContent('#sBody');ok(!/undefined|NaN/.test(t),id+' bad text');await wide(p,id+' after');await p.evaluate(()=>{const s=document.getElementById('show');if(s)s.click();document.getElementById('cont').click()});}
   const t=await p.textContent('#sBody');ok(!/undefined|NaN/.test(t),id+' end text');ok(i>0,id+' no decisions');n++;}
  console.log(n,'hands',dec,'decisions');await c.close();}
-if(part==='misc'){const [c,p]=await open('iPhone 14 Pro');
+if(part==='misc'){const [c,p]=await open(dev);
+ for(const t of ['pre','post']){await p.click(`[data-tab=${t}]`);await wide(p,'home '+t);for(const k of ['map','words',t==='pre'?'ranges':'map']){await p.click(`[data-act=${k}]`);await p.waitForTimeout(50);await p.evaluate(()=>document.querySelectorAll('#sBody details').forEach(d=>d.open=true));await wide(p,k);await p.click('#close');await p.waitForTimeout(480);}}
+ await p.click('[data-tab=pre]');
+ // word help opens on screen
+ await p.click('.hero .primary');while(!await p.$('.help')){await p.click('.opt');await p.click('#cont')}await p.click('.help summary');await p.waitForTimeout(400);
+ ok(await p.evaluate(()=>{const v=document.getElementById('sBody').getBoundingClientRect(),w=document.querySelector('.help .words').getBoundingClientRect();return w.top>=v.top-1&&w.top<v.bottom-60&&(w.bottom<=v.bottom+1||w.top<=v.top+13)}),'word help hidden');
+ await p.evaluate(()=>{localStorage.clear()});await p.goto('http://localhost:8123/manifest.webmanifest');await p.evaluate(()=>localStorage.clear());await p.goto('http://localhost:8123/');
  // resume
  await p.click('[data-act^="unit:"]');await right(p);await p.click('#cont');await p.waitForTimeout(60);await p.reload();ok(await p.$('[data-act=resume]'),'no resume');await p.click('[data-act=resume]');ok(/2 of/.test(await p.textContent('.phase')),'resume place');await p.click('#close');await p.waitForTimeout(500);
  // charts
