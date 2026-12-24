@@ -44,6 +44,17 @@ window.GUIDE = {
     '14a': ['Learn the simple models behind every river bet.', 'drill:post'],
     '14b': ['Choose your river bluffs and calls, and read what different players mean.', 'play']
   },
+  // the Poker words screen: every word sits in one group
+  groups: [
+    ['Seats and chips', ['LJ, HJ, CO, BN', 'Button', 'UTG', 'Blinds (SB, BB)', 'bb', 'In position', 'Effective stack', 'SPR']],
+    ['Cards and draws', ['Combo', 'AKs, AKo', 'Broadway', 'Connectors', 'Kicker', 'Outs', 'Open-ender, gutshot', 'Backdoor', 'Rainbow, monotone']],
+    ['Odds and value', ['Pot odds', 'Equity', 'EV', 'Alpha', 'MDF']],
+    ['Strong and weak hands', ['The nuts', 'Air, trash', 'Bluff-catcher', 'Value bet', 'Blocker']],
+    ['Ranges', ['Range', 'Polar', 'Linear', 'Capped']],
+    ['Before the flop', ['Open', 'Limp', 'Flat', '3-bet, 4-bet', 'Squeeze', 'Jam']],
+    ['After the flop', ['C-bet', 'Donk bet, lead', 'Check-raise', 'Barrel', 'Overbet']],
+    ['Strategy and money', ['GTO, equilibrium', 'Exploit', 'Solver', 'Ante', 'Rake', 'ICM']]
+  ],
   // [word, meaning, what to look for in a card]. Meanings never contain a card's answer.
   words: [
     ['LJ, HJ, CO, BN', 'Seats in the order they act: lojack, hijack, cutoff, button.', /\b(LJ|HJ|CO|BN|lojack|hijack|cutoff)\b/],
