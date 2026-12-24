@@ -1,0 +1,11 @@
+global.window = {}; require('../data/pre.js'); require('../data/post.js');
+var B = window.BOOK, n = 0, longest = 0, per = {}, ids = {};
+Object.keys(B.units).forEach(function (u) { var U = B.units[u]; per[U.ch] = (per[U.ch] || 0) + U.cards.length;
+  U.cards.forEach(function (c) { n++; if (ids[c.id]) console.log('DUP', c.id); ids[c.id] = 1;
+    if (c.opts.length !== 4 || new Set(c.opts).size !== 4) console.log('OPTS', c.id);
+    if (!c.back || !c.q || !c.front) console.log('MISSING', c.id);
+    var L = c.opts.map(function (o) { return o.length; }), m = Math.max(L[1], L[2], L[3]);
+    if (L[0] > m) longest++; if (L[0] > m * 1.45 && L[0] - m > 9) console.log('LONG', c.id, L.join('/'), c.opts.join(' | '));
+    c.opts.forEach(function (o) { if (o.length > 52) console.log('WIDE', c.id, o); }); if (c.back.length > 170) console.log('BACK', c.id, c.back.length);
+  }); });
+console.log(n, 'cards', Object.keys(B.units).length, 'units; right option is longest in', Math.round(longest / n * 100) + '%', per);

@@ -1,0 +1,35 @@
+// node test_app.js <part> ; app served on :8123
+const {chromium,devices}=require('playwright');const part=process.argv[2];
+(async()=>{const b=await chromium.launch();const errs=[];const ok=(c,m)=>{if(!c)errs.push(m)};
+const open=async(dev,o={})=>{const c=await b.newContext({...devices[dev],deviceScaleFactor:1,reducedMotion:'reduce',...o});const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push('console '+m.text()));await p.goto('http://localhost:8123/');return [c,p]};
+const wide=async(p,w)=>{const x=await p.evaluate(()=>{const s=document.getElementById('sBody');return [document.documentElement.scrollWidth-innerWidth,s.scrollWidth-s.clientWidth,[...document.querySelectorAll('button')].filter(b=>b.offsetParent&&(b.getBoundingClientRect().height<43.5||b.scrollWidth>b.clientWidth+1)).map(b=>b.textContent+'|'+Math.round(b.getBoundingClientRect().height))]});ok(x[0]<=0&&x[1]<=0,w+' overflow '+x.slice(0,2));ok(!x[2].length,w+' small/overflowing buttons '+x[2].slice(0,4))};
+const right=p=>p.evaluate(()=>{const c=Object.values(BOOK.units).flatMap(u=>u.cards).find(c=>c.q===document.querySelector('.question').textContent);[...document.querySelectorAll('.opt')].find(x=>x.textContent===c.opts[0]).click()});
+const dev=process.argv[3]||'iPhone SE';
+if(part==='cards'){ // every unit in both parts, one deliberate miss each, all right after; checks layout of every card
+ const [c,p]=await open(dev);const us=await p.evaluate(()=>Object.keys(BOOK.units));const mine=us.filter((u,i)=>i%2==(process.argv[4]||0));
+ for(const u of mine){await p.evaluate(u=>{const pt=BOOK.units[u].part;document.querySelector('[data-tab='+pt+']').click();document.querySelector('[data-act="unit:'+u+'"]').click()},u);await p.waitForTimeout(80);
+  let i=0;while(await p.$('.opt')&&i<40){if(i===0){await p.evaluate(()=>{const c=Object.values(BOOK.units).flatMap(u=>u.cards).find(c=>c.q===document.querySelector('.question').textContent);[...document.querySelectorAll('.opt')].find(x=>x.textContent!==c.opts[0]).click()})}else await right(p);await wide(p,u+'#'+i);await p.evaluate(()=>document.getElementById('cont').click());i++}
+  ok(await p.$('.done'),u+' no done');await p.evaluate(()=>document.getElementById('hm').click());await p.waitForTimeout(480);}
+ const n=await p.evaluate(()=>Object.values(JSON.parse(localStorage['pokertrainer.v1']).cards).filter(c=>c.learnt).length);const e=await p.evaluate(m=>m.reduce((a,u)=>a+BOOK.units[u].cards.length,0),mine);ok(n===e,'learnt '+n+' vs '+e);console.log(mine.length,'units',n,'cards');await c.close();}
+if(part==='trainers'){const [c,p]=await open(dev);
+ for(const m of ['mix','rfi','def','v3b','v4b','pf','mix']){await p.click('[data-act=ranges]');await p.click(`[data-act="range:${m}"]`);await p.waitForTimeout(50);let i=0;while(await p.$('.act')&&i<20){await wide(p,m);const n=await p.$$('.act');await n[i%n.length].click();const t=await p.textContent('.feedback');ok(!/undefined|NaN|null/.test(t),m+' '+t);await wide(p,m+' after');await p.evaluate(()=>document.getElementById('cont').click());i++}ok(i===12,m+' '+i);await p.click('#hm');await p.waitForTimeout(500);}
+ for(const t of ['pre','post']){await p.click(`[data-tab=${t}]`);await p.click(`[data-act="drill:${t}"]`);let i=0;while(await p.$('.opt')&&i<20){await wide(p,'drill');await p.click('.opt');await p.click('#cont');i++}ok(i===10,'drill '+i);await p.click('#hm');await p.waitForTimeout(500);}
+ // every why text
+ const bad=await p.evaluate(()=>{const T=__t;let n=0,bad=[],long=0;for(const k in T.CH){const c=T.CH[k];for(const h of RANGES.hands){if(!T.base(c,h))continue;const w=T.why(c,h,T.mix(c,h));n++;long=Math.max(long,w.length);if(/undefined|NaN/.test(w))bad.push(k+h+w)}}return [n,long,bad.slice(0,5),JSON.parse(localStorage['pokertrainer.v1']).tr]});ok(!bad[2].length,'why '+bad[2]);console.log(JSON.stringify(bad));await c.close();}
+if(part==='play'){const [c,p]=await open(dev);const ids=await p.evaluate(()=>__t.HANDS.map(h=>h.id));const k=+process.argv[4]||0,N=+process.argv[5]||1;let n=0,dec=0;
+ for(const id of ids.filter((x,i)=>i%N===k)){await p.evaluate(id=>__t.start(id),id);let i=0;for(;i<9;i++){await p.waitForSelector('.act, .score',{timeout:5000});if(await p.$('.score'))break;await wide(p,id);const a=await p.$$('.act');await a[(i+n)%a.length].click();dec++;const t=await p.textContent('#sBody');ok(!/undefined|NaN/.test(t),id+' bad text');await wide(p,id+' after');await p.evaluate(()=>{const s=document.getElementById('show');if(s)s.click();document.getElementById('cont').click()});}
+  const t=await p.textContent('#sBody');ok(!/undefined|NaN/.test(t),id+' end text');ok(i>0,id+' no decisions');n++;}
+ console.log(n,'hands',dec,'decisions');await c.close();}
+if(part==='misc'){const [c,p]=await open('iPhone 14 Pro');
+ // resume
+ await p.click('[data-act^="unit:"]');await right(p);await p.click('#cont');await p.waitForTimeout(60);await p.reload();ok(await p.$('[data-act=resume]'),'no resume');await p.click('[data-act=resume]');ok(/2 of/.test(await p.textContent('.phase')),'resume place');await p.click('#close');await p.waitForTimeout(500);
+ // charts
+ await p.click('[data-act=charts]');const cs=await p.$$eval('.pill',x=>x.map(y=>y.dataset.act));for(const x of cs){await p.evaluate(x=>document.querySelector(`[data-act="${x}"]`).click(),x);ok((await p.$$('.grid13 .c')).length===169,x);const t=await p.textContent('#session');ok(!/undefined|NaN/.test(t),x+' '+t.slice(0,80));await p.click('#bk');}
+ await p.click('#close');await p.waitForTimeout(500);
+ // review: make cards due
+ const ids=await p.evaluate(()=>BOOK.units[Object.keys(BOOK.units)[0]].cards.map(c=>c.id));
+ await p.goto('http://localhost:8123/manifest.webmanifest');await p.evaluate(ids=>{const s=JSON.parse(localStorage['pokertrainer.v1']);ids.forEach(id=>s.cards[id]={learnt:true,box:1,due:20200101});delete s.resume;localStorage['pokertrainer.v1']=JSON.stringify(s)},ids);await p.goto('http://localhost:8123/');
+ await p.click('[data-act=review]');ok(/Review/.test(await p.textContent('.phase')),'review');
+ // offline
+ await p.evaluate(()=>navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready));await p.waitForTimeout(1200);await c.setOffline(true);await p.reload();ok(await p.$('.hero'),'offline');ok(await p.evaluate(()=>!!(window.SPOTS&&window.ODDS&&window.Drills)),'offline data');console.log(cs.length,'charts');errs.splice(0,errs.length,...errs.filter(e=>!/ERR_INTERNET|Failed to load/.test(e)));await c.close();}
+await b.close();console.log(part,errs.length?[...new Set(errs)].slice(0,12):'OK');})();

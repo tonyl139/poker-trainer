@@ -1,0 +1,4 @@
+tools/out/
+tools/__pycache__/
+tools/solve
+tools/pushfold
