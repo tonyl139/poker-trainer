@@ -202,7 +202,7 @@
     if (ss.kind === 'words') return renderWords();
     if (ss.kind === 'charts') return renderCharts();
     if (ss.kind === 'chart') return renderChart();
-    if (ss.kind === 'range') return ss.n < ss.total ? renderRange() : renderTrainDone();
+    if (ss.kind === 'range') return ss.n < ss.total || ss.redo.length ? renderRange() : renderTrainDone();
     if (ss.kind === 'drill') return ss.n < ss.total ? renderDrill() : renderTrainDone();
     if (ss.kind === 'play') return ss.n < ss.ids.length ? renderPlay() : renderTrainDone();
   }
@@ -319,7 +319,7 @@
   function renderTrainDone() {
     var k = ss.kind, again = k === 'drill' ? 'drill:' + ss.part : k === 'range' ? 'range:' + ss.mode : 'play', stats, title, sub, n;
     if (k === 'play') { var a = Math.round(ss.scores.reduce(function (x, y) { return x + y; }, 0) / ss.scores.length); n = a >= 90 ? 3 : a >= 70 ? 2 : 1; title = a >= 90 ? 'Solver-like!' : 'Session done!'; sub = 'You kept ' + a + '% of the points on offer.'; stats = [['+' + ss.xp, 'XP'], [a + '%', 'solver score']]; }
-    else { var c = Math.round(ss.good / ss.total * 100); n = c >= 90 ? 3 : c >= 70 ? 2 : 1; title = c >= 90 ? 'Sharp!' : 'Session done!'; sub = ss.good + ' of ' + ss.total + ' right.' + (k === 'range' && ss.good < ss.total ? ' Missed spots will come back.' : ''); stats = [['+' + ss.xp, 'XP'], [c + '%', 'right']]; }
+    else { var c = Math.round(ss.good / ss.total * 100); n = c >= 90 ? 3 : c >= 70 ? 2 : 1; title = c >= 90 ? 'Sharp!' : 'Session done!'; sub = ss.good + ' of ' + ss.total + (k === 'range' ? ' right first time.' + (ss.fixed ? ' You fixed the rest.' : '') : ' right.'); stats = [['+' + ss.xp, 'XP'], [c + '%', k === 'range' ? 'right first time' : 'right']]; }
     head(1);
     done(title, sub, n, stats, ['Go again', function () { act(again); }]); ss = { kind: 'done' }; save();
   }
@@ -434,7 +434,7 @@
     var d = e.target.closest('.help summary'); if (d) requestAnimationFrame(function () { var w = d.nextElementSibling; if (d.parentNode.open && w) reveal(w); });
   });
 
-  function startRange(mode) { openSession({ kind: 'range', mode: mode, n: 0, total: N_RANGE, good: 0, xp: 0, redo: [], last: '' }); }
+  function startRange(mode) { openSession({ kind: 'range', mode: mode, n: 0, total: N_RANGE, good: 0, fixed: 0, xp: 0, redo: [], seen: {}, last: '' }); }
   function pickMode() { // weaker or newer modes come up more often
     var w = MODES.map(function (m) { var t = S.tr['r_' + m.id]; return t && t[1] > 5 ? 1.15 - t[0] / t[1] : 0.6; }), sum = w.reduce(function (a, b) { return a + b; }, 0), x = Math.random() * sum;
     for (var i = 0; i < w.length; i++) { x -= w[i]; if (x <= 0) return MODES[i].id; } return 'rfi';
@@ -444,9 +444,14 @@
     [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function (d) { var y = r + d[0], x = k + d[1]; if (y < 0 || x < 0 || y > 12 || x > 12) return; var o = RG.hands[y * 13 + x]; if (base(c, o) && mix(c, o).join() !== a) n++; });
     return n;
   }
+  // New hands first, never the same one twice. Missed hands wait until all of them are done.
+  function nextSpot() {
+    if (ss.n >= ss.total) return ss.redo[0];
+    for (var i = 0, s; i < 60; i++) { s = pickSpot(); if (!ss.seen[s.c + '|' + s.h]) break; }
+    ss.seen[s.c + '|' + s.h] = 1; return s;
+  }
   function pickSpot() {
-    if (ss.redo.length && ss.redo[0].at <= ss.n) return ss.redo.shift();
-    var mode = ss.mode === 'mix' ? pickMode() : ss.mode, old = Object.keys(S.miss).filter(function (k) { var c = CH[k.split('|')[0]]; return c && c.g === mode && k !== ss.last; });
+    var mode = ss.mode === 'mix' ? pickMode() : ss.mode, old = Object.keys(S.miss).filter(function (k) { var c = CH[k.split('|')[0]]; return c && c.g === mode && !ss.seen[k]; });
     if (old.length && Math.random() < 0.35) { var o = pick(old).split('|'); return { c: o[0], h: o[1] }; }
     var c = pick(byMode(mode)), want = pick([0, 1, 2]), pool = [];
     RG.hands.forEach(function (h) { if (!base(c, h)) return; var m = mix(c, h); if (m[want] <= 0) return; var w = 1 + 3 * edge(c, h); if (c.g === 'rfi' && want === 2 && !edge(c, h)) w = 0.15; pool.push([h, w * (m[want] === 1 ? 1 : 0.5)]); });
@@ -456,22 +461,22 @@
     return { c: c.id, h: pool[0][0] };
   }
   function renderRange() {
-    head(ss.n / ss.total);
-    var sp = pickSpot(), c = CH[sp.c], h = sp.h, i = info(c), hole = P.deal(h), m = mix(c, h);
+    head((ss.good + ss.fixed) / ss.total);
+    var again = ss.n >= ss.total, sp = nextSpot(), c = CH[sp.c], h = sp.h, i = info(c), hole = P.deal(h), m = mix(c, h);
     ss.last = c.id + '|' + h;
     var seats = c.g === 'pf' ? ['SB', 'BB'] : SEATS, pot = 0; Object.keys(i.b).forEach(function (k) { pot += i.b[k]; });
     var live = {}; live[c.h] = 1; if (c.v) live[c.v] = 1; if (c.g === 'rfi' || c.g === 'def') seats.forEach(function (s, k) { if (k > seats.indexOf(c.h)) live[s] = 1; });
-    body(phase(sp.at ? 'Again' : MODES.filter(function (x) { return x.id === c.g; })[0].t, (ss.n + 1) + ' of ' + ss.total) +
+    body(phase(again ? 'Missed hands' : MODES.filter(function (x) { return x.id === c.g; })[0].t, again ? ss.redo.length + ' left' : (ss.n + 1) + ' of ' + ss.total) +
       '<div class="enter">' + table({ seats: seats, hero: c.h, hole: hole, bets: i.b, live: live, pot: pot, back: c.v }) + '<h2 class="question small">' + esc(i.q) + '</h2><div id="after"></div></div>');
     foot('<div class="acts">' + [2, 1, 0].filter(function (k) { return i.a[k]; }).map(function (k) { return '<button class="btn act a' + k + '" data-k="' + k + '">' + i.a[k] + '</button>'; }).join('') + '</div>');
     Array.prototype.forEach.call($('sFoot').querySelectorAll('.act'), function (b) { b.addEventListener('click', function () {
       if (answered) return; answered = true;
       var k = +b.dataset.k, ok = m[k] > 0, key = c.id + '|' + h, w = why(c, h, m), best = m[0] >= m[1] && m[0] >= m[2] ? 0 : m[1] >= m[2] ? 1 : 2, x = ok ? XP_DRILL : 0;
-      tally('r_' + c.g, ok); ss.n++;
-      if (ok) { ss.good++; gain(x); delete S.miss[key]; }
-      else { S.miss[key] = 1; if (!sp.at && ss.n + 1 < ss.total) ss.redo.push({ c: c.id, h: h, at: ss.n + 2 }); }
-      save(); head(ss.n / ss.total);
-      feedback(ok ? 'ok' : 'no', ok ? praise() + ' +' + x + ' XP' : h + ' is a ' + i.n[best].toLowerCase(), esc(w), 'Continue', render);
+      if (again) ss.redo.shift(); else { tally('r_' + c.g, ok); ss.n++; }
+      if (ok) { if (again) ss.fixed++; else ss.good++; gain(x); delete S.miss[key]; }
+      else { S.miss[key] = 1; ss.redo.push({ c: c.id, h: h }); }
+      save(); head((ss.good + ss.fixed) / ss.total);
+      feedback(ok ? 'ok' : 'no', ok ? praise() + ' +' + x + ' XP' : h + ' is a ' + i.n[best].toLowerCase(), esc(w) + (ok ? '' : ' It comes back at the end.'), 'Continue', render);
       var a = $('after');
       if (ok) { a.innerHTML = '<button class="link-btn" id="show">Show the full range</button>'; $('show').addEventListener('click', function () { a.innerHTML = '<div class="rise"><div class="cap">' + i.t + '</div>' + chartView(c, h) + '</div>'; reveal(a); }); }
       else { a.innerHTML = '<div class="rise"><div class="cap">' + i.t + '</div>' + chartView(c, h) + '</div>'; reveal(a); }
@@ -640,5 +645,5 @@
   window.addEventListener('pagehide', bg);
   renderHome();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(function () {});
-  window.__t = { why: why, CH: CH, mix: mix, base: base, info: info, HANDS: HANDS, judge: judge, start: function (id) { openSession({ kind: 'play', n: 0, ids: [id], xp: 0, scores: [] }); } };
+  window.__t = { spot: function () { return ss && ss.last; }, why: why, CH: CH, mix: mix, base: base, info: info, HANDS: HANDS, judge: judge, start: function (id) { openSession({ kind: 'play', n: 0, ids: [id], xp: 0, scores: [] }); } };
 })();
