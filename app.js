@@ -44,7 +44,7 @@
   function bump(id) { var el = $(id); if (!el) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
   function bb(x) { x = Math.round(x / 10) / 10; return x + 'bb'; }
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
-  function mins(n) { return Math.max(2, Math.round(n * 0.5)); }
+  function mins(n) { return Math.max(1, Math.round(n * 0.5)); }
   var toastT;
   function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(function () { t.classList.remove('show'); }, 2600); }
   var CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -102,7 +102,7 @@
   function renderHome() {
     var p = S.tab, due = dueCards(p), r = resumable(), u = nextUnit(p), nd = Math.min(due.length, 10);
     if (r && (r.part || 'pre') !== p) r = null;
-    $('title').textContent = PARTS[p]; $('xpN').textContent = S.xp;
+    $('title').textContent = PARTS[p]; $('xpN').textContent = S.xp.toLocaleString('en');
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) { var on = t.dataset.tab === p; t.classList.toggle('on', on); if (on) t.setAttribute('aria-current', 'page'); else t.removeAttribute('aria-current'); });
 
     var tr = Object.keys(S.rt).map(saved).filter(function (x) { return x && x.tab === p && x.t > (S.lc || 0); }).sort(function (a, b) { return b.t - a.t; })[0];
@@ -120,7 +120,7 @@
 
     var h = '<section class="hero"><div class="over">' + over + '</div><h2>' + esc(title) + '</h2><p>' + esc(hint) + '</p>' +
       '<button class="btn primary" data-act="' + go + '">' + label + '</button>' +
-      (nd && go !== 'review' && !(r && r.kind === 'review') ? '<button class="btn secondary" data-act="review">Review ' + plural(nd, 'old card') + ' · ' + mins(nd) + ' min</button>' : '') +
+      (nd && go !== 'review' && !(r && r.kind === 'review') ? '<button class="btn secondary" data-act="review">Review ' + plural(nd, 'card') + ' · ' + mins(nd) + ' min</button>' : '') +
       (p === 'post' && place('2b').ch.units.concat(place('1a').ch.units).some(unitNewAny) && !learnt(ALL.post) ? '<button class="link-btn" data-act="tab:pre">New to this? Do Preflop chapters 1 and 2 first</button>' : '') + '</section>';
 
     if (w) h += '<section class="block"><h2>Chapter ' + w.ch.n + ': ' + esc(w.ch.title) + '</h2><div class="prog">' + steps(w.ch, cur) + '<span>' + w.got + ' of ' + w.n + ' done</span></div><div class="list">' + w.ch.units.map(function (x) { return unitRow(x, cur, !tr); }).join('') + '</div></section>';
@@ -203,15 +203,17 @@
   }
   function openSession(s) {
     stopTimers(); $('toast').classList.remove('show'); ss = s; persist();
-    var el = $('session'); el.hidden = false;
+    var el = $('session'); el.hidden = false; behind(true);
     requestAnimationFrame(function () { requestAnimationFrame(function () { el.classList.add('open'); }); });
     render();
   }
+  function behind(on) { ['.top', '#home', '.tabs'].forEach(function (q) { document.querySelector(q).inert = on; }); }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ss) $('close').click(); });
   function closeSession(finished) {
     stopTimers();
     var keep = !finished && (isCards() || started()); if (finished && isCards()) delete S.resume; else if (keep) persist();
     ss = null; save();
-    $('session').classList.remove('open');
+    $('session').classList.remove('open'); behind(false);
     setTimeout(function () { if (!ss) { $('session').hidden = true; $('sBody').innerHTML = ''; $('sFoot').innerHTML = ''; } }, 240);
     renderHome();
     if (keep) toast('Progress saved');
@@ -284,7 +286,7 @@
       }); });
     } };
   }
-  function phase(tag, text) { return '<div class="phase"><span class="tag">' + tag + '</span>' + text + '</div>'; }
+  function phase(tag, text) { return '<div class="phase"><b>' + tag + '</b><span>' + text + '</span></div>'; }
   function renderQuiz(c) {
     var first = !ss.misses[c.id], fresh = ss.queue.filter(function (id) { return !ss.misses[id]; }).length, ch = choices(c.opts, function (ok) { answerCard(c, ok, first); });
     body(phase(first ? (ss.kind === 'review' ? 'Review' : esc(B.units[ss.unit].title)) : 'Missed cards', first ? (ss.qTotal - fresh + 1) + ' of ' + ss.qTotal : ss.queue.length + ' left') + '<div class="enter"><h2 class="question">' + esc(c.q) + '</h2>' + ch.html + wordsBlock(c) + '</div>');
@@ -296,7 +298,7 @@
       ss.correct++;
       if (ss.kind === 'review') { x = XP_REVIEW; st.box = first ? Math.min(st.box + 1, GAP_DAYS.length - 1) : 1; }
       else { x = first ? XP_FIRST : XP_RETRY; st.box = first ? Math.max(st.box, 1) : 0; }
-      st.learnt = true; st.due = st.box ? addDays(GAP_DAYS[st.box]) : today();
+      st.learnt = true; st.due = addDays(st.box ? GAP_DAYS[st.box] : 1); // never again the same day
     } else {
       ss.misses[c.id] = (ss.misses[c.id] || 0) + 1;
       ss.queue.push(c.id); // missed cards wait until every other card is done
@@ -447,9 +449,9 @@
     if (mixed) { var names = [0, 1, 2].filter(function (k) { return m[k] > 0; }).map(function (k) { return i.n[k].toLowerCase(); }); return h + ' is a borderline hand here: ' + names.join(' and ') + ' are both fine.'; }
     if (c.g === 'pf') {
       if (c.k === 'jam') return best === 0 ? 'At ' + c.bb + 'bb the small blind jams about ' + t[0] + '% of hands, and ' + h + ' is one of them.' : h + ' is outside the ' + t[0] + '% jam range. It wins too rarely when called.';
-      return best === 1 ? 'The jam is wide, so about ' + t[1] + '% of hands can call at ' + c.bb + 'bb. ' + h + ' has the price.' : h + ' doesn\'t have enough equity against a jam. Call about ' + t[1] + '% at ' + c.bb + 'bb.';
+      return best === 1 ? 'The jam is wide, so about ' + t[1] + '% of hands can call at ' + c.bb + 'bb. ' + h + ' has the price.' : h + ' doesn’t have enough equity against a jam. Call about ' + t[1] + '% at ' + c.bb + 'bb.';
     }
-    var F = { smallpair: 'Small pairs rarely make a set, and need cheap pots.', midpair: 'It often faces overcards and can\'t take much heat.', bigpair: 'Big pairs want money in now.', sbroad: 'Suited high cards make strong pairs and draws.', obroad: 'Offsuit high cards are often dominated.', wheel: 'It blocks AA and AK and can still make straights and flushes.', sace: 'Suited aces can make the nut flush.', oace: 'Weak offsuit aces are often dominated.', conn: 'It plays well after the flop, but needs the right price.', suited: 'Being suited alone isn\'t enough here.', offsuit: 'Offsuit and low hands win far less than their raw equity.' };
+    var F = { smallpair: 'Small pairs rarely make a set, and need cheap pots.', midpair: 'It often faces overcards and can’t take much heat.', bigpair: 'Big pairs want money in now.', sbroad: 'Suited high cards make strong pairs and draws.', obroad: 'Offsuit high cards are often dominated.', wheel: 'It blocks AA and AK and can still make straights and flushes.', sace: 'Suited aces can make the nut flush.', oace: 'Weak offsuit aces are often dominated.', conn: 'It plays well after the flop, but needs the right price.', suited: 'Being suited alone isn’t enough here.', offsuit: 'Offsuit and low hands win far less than their raw equity.' };
     if (c.g === 'rfi') {
       if (best === 0) out = h + ' is inside the ' + t[0] + '% opening range of the ' + POS[c.h] + '.' + (s === 'conn' || s === 'smallpair' ? ' It helps you hit all kinds of boards.' : '');
       else if (best === 1) out = 'The small blind limps hands like ' + h + ': playable at a discount, not strong enough to raise.';
@@ -463,7 +465,7 @@
     } else if (c.g === 'v3b') {
       var ip = SEATS.indexOf(c.v) > 3;
       if (best === 0) out = s === 'bigpair' || h === 'AKs' || h === 'AKo' ? 'It wants the money in.' : 'A good 4-bet bluff. ' + (h[0] === 'A' ? 'Its ace blocks AA and AK.' : 'It blocks strong hands.');
-      else if (best === 1) out = ip ? 'You have position, so calling is your main defence. ' + h + ' realises its equity well.' : 'Strong enough to continue, but it doesn\'t want to face a jam.';
+      else if (best === 1) out = ip ? 'You have position, so calling is your main defence. ' + h + ' realises its equity well.' : 'Strong enough to continue, but it doesn’t want to face a jam.';
       else out = 'You fold about ' + t[2] + '% here. ' + (s === 'smallpair' || s === 'conn' || s === 'suited' ? 'The price is too high for a hand that needs to improve.' : F[s]);
     } else {
       if (best === 0) out = s === 'wheel' ? 'A good jam bluff. ' + F.wheel : 'It is happy to get all the money in.';
@@ -574,10 +576,10 @@
   function table(o) {
     var k = o.seats.indexOf(o.hero), n = o.seats.length, h = '<div class="felt n' + n + '"><div class="oval"></div>';
     for (var j = 0; j < n; j++) {
-      var s = o.seats[(k + j) % n], xy = XY[n][j], on = o.live[s], bet = o.bets[s], dx = 50 + (xy[0] - 50) * (n === 6 && j % 3 ? 0.56 : 1), dy = j === 0 ? 58 : xy[1] === 4 ? 32 : 50 + (xy[1] - 50) * 0.75;
+      var s = o.seats[(k + j) % n], xy = XY[n][j], on = o.live[s], bet = o.bets[s], dx = 50 + (xy[0] - 50) * (n === 6 && j % 3 ? (s === o.back ? 0.43 : 0.5) : 1), dy = j === 0 ? 58 : xy[1] === 4 ? 32 : 50 + (xy[1] - 50) * 0.75;
       if (j) h += '<div class="seat' + (on ? '' : ' out') + (s === o.back ? ' foe' : '') + '" style="left:' + xy[0] + '%;top:' + xy[1] + '%" data-seat="' + s + '"><b>' + s + '</b>' + (s === o.back ? '<span class="backs"><i></i><i></i></span>' : '') + '</div>';
       if (bet) h += '<div class="bet" data-bet="' + s + '" style="left:' + dx + '%;top:' + dy + '%"><i></i>' + bb(bet).replace('bb', '') + '</div>';
-      if (s === 'BN' || (n === 2 && s === 'SB')) h += '<div class="dealer" style="left:' + (j === 0 ? 74 : xy[0] === 50 ? 64 : xy[0] < 50 ? 20 : 80) + '%;top:' + (j === 0 ? 84 : xy[1] === 4 ? 14 : xy[1] + 12) + '%" aria-label="Dealer button">D</div>';
+      if (s === 'BN' || (n === 2 && s === 'SB')) h += '<div class="dealer" style="left:' + (j === 0 ? 78 : xy[0] === 50 ? 64 : xy[0] < 50 ? 20 : 80) + '%;top:' + (j === 0 ? 84 : xy[1] === 4 ? 14 : xy[1] + (xy[1] < 50 ? 21 : 13)) + '%" aria-label="Dealer button">D</div>';
     }
     return h + '<div class="mid">' + (o.board === undefined ? '' : '<div class="board" id="board">' + o.board + '</div>') + '<div class="pot" id="pot">Pot ' + bb(o.pot) + '</div></div>' +
       '<div class="me"><div class="hole">' + two(o.hole) + '</div><b class="mypos">' + o.hero + (o.stack ? ' · ' + o.stack : '') + '</b></div></div>';
@@ -614,7 +616,7 @@
   function drawBets() {
     Array.prototype.forEach.call($('sBody').querySelectorAll('.bet'), function (b) { b.remove(); });
     var felt = $('sBody').querySelector('.felt');
-    [0, 1].forEach(function (p) { if (!G.put[p]) return; var d = document.createElement('div'); d.className = 'bet pop'; d.style.cssText = 'left:' + (p === mySeat() ? 21 : 84) + '%;top:' + (p === mySeat() ? 77 : 15) + '%'; d.innerHTML = '<i></i>' + bb(G.put[p]).replace('bb', ''); felt.appendChild(d); });
+    [0, 1].forEach(function (p) { if (!G.put[p]) return; var d = document.createElement('div'); d.className = 'bet pop'; d.style.cssText = 'left:' + (p === mySeat() ? 21 : 81) + '%;top:' + (p === mySeat() ? 77 : 17) + '%'; d.innerHTML = '<i></i>' + bb(G.put[p]).replace('bb', ''); felt.appendChild(d); });
     $('pot').textContent = 'Pot ' + bb(G.pot + G.put[0] + G.put[1]);
     var left = G.sp.st - G.paid[mySeat()] - G.put[mySeat()]; $('sBody').querySelector('.mypos').textContent = G.me + ' · ' + bb(Math.max(0, left));
   }
@@ -661,7 +663,7 @@
   // points: how close to the solver, by frequency first and then by EV lost as a share of the pot
   function judge(s, i, pot) {
     var best = Math.max.apply(null, s.e), loss = Math.max(0, best - s.e[i]) / pot, f = s.f[i];
-    if (f >= 0.5 || f === Math.max.apply(null, s.f)) return { p: 100, t: 'Solver\'s choice', c: 'ok', loss: loss };
+    if (f >= 0.5 || f === Math.max.apply(null, s.f)) return { p: 100, t: 'Solver’s choice', c: 'ok', loss: loss };
     if (f >= 0.12 || loss < 0.005) return { p: 100, t: 'Also fine', c: 'ok', loss: loss };
     if (loss < 0.03) return { p: 75, t: 'Close', c: 'near', loss: loss };
     if (loss < 0.12) return { p: 35, t: 'Mistake', c: 'no', loss: loss };
@@ -674,7 +676,7 @@
     var node = G.street === 0 ? G.sp.n[G.path] : null;
     $('after').innerHTML = '<div class="teach"><div class="cap">How often the solver does it, and what each costs</div>' + bars + '<ul class="why">' + reasons(s, top, pot).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' + (node ? '<button class="link-btn" id="show">Show the whole range</button><div id="rg"></div>' : '') + '</div>';
     if (node) $('show').addEventListener('click', function () { $('show').remove(); $('rg').innerHTML = nodeGrid(node); reveal($('rg')); });
-    var a = s.a[s.h], cont = s.a[s.h] === s.a[i] ? '' : ' The hand goes on with ' + label(a, pot, p).toLowerCase() + '.';
+    var a = s.a[s.h], cont = s.a[s.h] === s.a[i] ? '' : ' The hand carries on with ' + { x: 'a check', f: 'a fold', c: 'a call', b: 'a bet', r: 'a raise', a: 'an all-in' }[a[0]] + '.';
     var line = g.c === 'ok' ? names[top] + (g.t === 'Also fine' ? ' is the main play, yours is mixed in.' : ' is the main play.') : names[top] + ' is better. You lose about ' + bb(g.loss * pot) + '.';
     feedback(g.c, g.t + (g.p === 100 ? ' +' + XP_DRILL + ' XP' : ''), esc(line + cont), 'Continue', function () { $('after').innerHTML = ''; foot(''); $('sBody').scrollTop = 0; say(advance(s)); later(step, 600); });
     if ($('after').firstChild) reveal($('after').firstChild);
@@ -692,11 +694,11 @@
     out.push('You have <b>' + pe + '% equity</b> against their range: ' + BK[bk] + (dr && bk !== 'strong' ? ' with a draw' : '') + '.');
     if (facing) {
       var call = Math.min(G.put[1 - mySeat()] - G.put[mySeat()], G.sp.st), need = Math.round(call / (pot + call) * 100);
-      if (k === 'f') out.push('Calling needs <b>' + need + '%</b>. ' + (pe > need ? 'You have it on paper, but this hand won\'t realise it all.' : 'You are short of the price.'));
+      if (k === 'f') out.push('Calling needs <b>' + need + '%</b>. ' + (pe > need ? 'You have it on paper, but this hand won’t realise it all.' : 'You are short of the price.'));
       else if (k === 'c') out.push('Calling needs <b>' + need + '%</b>, so you have the price. ' + (bk === 'strong' ? 'Calling also keeps their bluffs in.' : river ? 'Your hand catches bluffs; raising only folds worse hands.' : 'Raising would fold worse hands and get you called by better.'));
-      else out.push(bk === 'strong' ? 'Raise for value: plenty of worse hands can pay.' : dr ? 'Raise as a semi-bluff: you win now or can still get there.' : bk === 'trash' || bk === 'weak' ? 'A good bluff: better hands fold and you have little to lose.' : 'Raise now: this hand has equity but doesn\'t want to face more cards.');
+      else out.push(bk === 'strong' ? 'Raise for value: plenty of worse hands can pay.' : dr ? 'Raise as a semi-bluff: you win now or can still get there.' : bk === 'trash' || bk === 'weak' ? 'A good bluff: better hands fold and you have little to lose.' : 'Raise now: this hand has equity but doesn’t want to face more cards.');
     } else if (k === 'x') {
-      out.push(bk === 'strong' ? 'Check some monsters: it traps, and it protects your weaker checks.' : river ? (bk === 'good' ? 'Take the showdown: a bet mostly gets called by better.' : 'Give up: they won\'t fold often enough.') : ip ? (bk === 'good' ? 'Keep the pot small: this hand hates a check-raise.' : 'Take the free card.') : bk === 'good' ? 'Out of position, keep the pot under control and let them bluff.' : 'Out of position with little equity, check and see.');
+      out.push(bk === 'strong' ? 'Check some monsters: it traps, and it protects your weaker checks.' : river ? (bk === 'good' ? 'Take the showdown: a bet mostly gets called by better.' : 'Give up: they won’t fold often enough.') : ip ? (bk === 'good' ? 'Keep the pot small: this hand hates a check-raise.' : 'Take the free card.') : bk === 'good' ? 'Out of position, keep the pot under control and let them bluff.' : 'Out of position with little equity, check and see.');
     } else {
       var big = +a.slice(1) / pot > 0.6;
       out.push(bk === 'strong' ? 'Bet for value. Pots grow street by street, so start now.' : bk === 'good' ? 'Bet: worse hands can call and overcards have to fold.' : dr ? 'Semi-bluff: fold out better hands, with outs if called.' : 'Bluff: it rarely wins by checking and loses little if raised.');
@@ -707,14 +709,14 @@
     return out;
   }
   function endHand() {
-    var h = G.h, me = mySeat(), pts = G.pts.length ? Math.round(G.pts.reduce(function (a, b) { return a + b; }, 0) / G.pts.length) : 100, r, full = G.board.length === 10;
-    if (G.over !== null) r = G.over === me ? 'You folded.' : G.foe + ' folded. You win the pot.';
+    var h = G.h, me = mySeat(), pts = G.pts.length ? Math.round(G.pts.reduce(function (a, b) { return a + b; }, 0) / G.pts.length) : 100, r;
+    if (G.over !== null) { G.log.pop(); r = G.over === me ? 'You folded.' : G.foe + ' folded. You win the pot.'; }
     else { var w = P.winner(h.c, h.v, G.board); r = w > 0 ? 'You win the showdown.' : w < 0 ? G.foe + ' wins the showdown.' : 'Split pot.'; }
     ss.scores.push(pts); S.scores.push(pts); if (S.scores.length > 60) S.scores.shift(); S.played[h.id] = (S.played[h.id] || 0) + 1; ss.n++; ss.at = 0; ss.pts = []; persist(); head(ss.n / ss.ids.length);
     var bs = $('sBody').querySelector('.backs'); if (bs) bs.outerHTML = '<span class="shown">' + two(h.v, 'sm') + '</span>';
     say(r + ' They had ' + P.describe(h.v, G.board) + '.');
     $('after').innerHTML = '<div class="teach"><div class="cap">Solver score for this hand</div><div class="score">' + pts + '%</div><div class="answer sub">' + (pts === 100 ? 'Every decision matched the solver.' : pts >= 70 ? 'Mostly solver-approved.' : 'Judge the decision, not the result. This one is worth playing again.') + '</div></div>';
-    void full; feedback('ok', 'Hand over', 'The result doesn\'t matter. The score does.', ss.n < ss.ids.length ? 'Next hand' : 'See your score', render); reveal($('after').firstChild);
+    feedback(pts >= 70 ? 'ok' : 'near', 'Hand over', 'The result doesn’t matter. The score does.', ss.n < ss.ids.length ? 'Next hand' : 'See your score', render); reveal($('after').firstChild);
   }
 
   function confetti() {

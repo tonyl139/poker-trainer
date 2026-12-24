@@ -2,7 +2,7 @@
 // units: id: [what you'll learn, optional trainer that practises it]
 window.GUIDE = {
   chapters: {
-    1: 'The numbers behind every decision', 2: 'Why balanced play works, and when to break it', 3: 'What solvers can and can\'t tell you',
+    1: 'The numbers behind every decision', 2: 'Why balanced play works, and when to break it', 3: 'What solvers can and can’t tell you',
     4: 'What decides whether a hand is worth playing', 5: 'Which hands to play from each seat', 6: 'How prize money changes your decisions',
     7: 'Which hands to open as your stack changes', 8: 'How to respond when someone else opens', 9: 'What to do when your open gets re-raised',
     10: 'Why you bet, and how much', 11: 'How the flop and your seat change the plan', 12: 'When to bet the flop, and how to face a bet',
@@ -13,7 +13,7 @@ window.GUIDE = {
     '1b': ['Work out in seconds whether a call is worth the price.', 'drill:pre'],
     '1c': ['Tell if a play makes money on average, and why some hands win less than they should.', 'drill:pre'],
     '1d': ['See how stack size and the mix of hands you hold decide how to play.'],
-    '2a': ['Understand what "unbeatable" play means, and when it pays to stray from it.'],
+    '2a': ['Understand what “unbeatable” play means, and when it pays to stray from it.'],
     '2b': ['Know how often to bluff, and how often to call so nobody can bluff you freely.', 'drill:post'],
     '3a': ['Learn how to study with solver answers without memorising them.'],
     '4a': ['Find out why your seat matters so much, and what the blinds cost you.', 'range:rfi'],
@@ -28,7 +28,7 @@ window.GUIDE = {
     '8a': ['Defend your big blind without calling too much or too little.', 'range:def'],
     '8b': ['Know when to go all-in over a raise, and when to just call.'],
     '9a': ['Choose between folding, calling and jamming after a re-raise.', 'range:v3b'],
-    '10a': ['Learn the real reasons to bet, beyond "value" and "bluff".', 'play'],
+    '10a': ['Learn the real reasons to bet, beyond “value” and “bluff”.', 'play'],
     '10b': ['Sort any hand into one of four groups, so you know what to do with it.', 'drill:post'],
     '10c': ['Match your bet size to your hands and the chips left.', 'drill:post'],
     '11a': ['Read a flop at a glance and see who it helps.', 'play'],
@@ -58,7 +58,7 @@ window.GUIDE = {
   // [word, meaning, what to look for in a card]. Meanings never contain a card's answer.
   words: [
     ['LJ, HJ, CO, BN', 'Seats in the order they act: lojack, hijack, cutoff, button.', /\b(LJ|HJ|CO|BN|lojack|hijack|cutoff)\b/],
-    ['Button', 'The dealer\'s seat. It acts last after the flop.', /\bbutton\b/i],
+    ['Button', 'The dealer’s seat. It acts last after the flop.', /\bbutton\b/i],
     ['UTG', 'Under the gun: the first seat to act before the flop.', /\bUTG\b/],
     ['Blinds (SB, BB)', 'The two seats after the button. They must bet before seeing cards: half a big blind and one big blind.', /\b(SB|BB|[Ss]mall blind|[Bb]ig blind|blinds)\b/],
     ['bb', 'Big blinds. Chips are counted in these, so 100bb is 100 times the big blind.', /\dbb\b/],
@@ -81,12 +81,12 @@ window.GUIDE = {
     ['Polar', 'Made of very strong and very weak hands.', /\bpolar/i],
     ['Linear', 'Made of the best hands downwards.', /\b(linear|merged)\b/i],
     ['Capped', 'Unable to hold the very best hands.', /\bcapped\b/i],
-    ['Blocker', 'A card you hold, so they can\'t have it.', /\bblock(er|ers|s)?\b/i],
+    ['Blocker', 'A card you hold, so they can’t have it.', /\bblock(er|ers|s)?\b/i],
     ['Alpha', 'How often a bluff has to work to break even.', /\balpha\b/i],
-    ['MDF', 'Minimum defence frequency: how much you must keep so they can\'t profit by bluffing every time.', /\bMDF\b/],
+    ['MDF', 'Minimum defence frequency: how much you must keep so they can’t profit by bluffing every time.', /\bMDF\b/],
     ['SPR', 'Stack-to-pot ratio: how deep the chips are compared with the pot.', /\bSPR\b/],
     ['GTO, equilibrium', 'A strategy where nobody can gain by changing their own play.', /\b(GTO|equilibrium)\b/i],
-    ['Exploit', 'Change your play to punish someone\'s mistakes.', /\bexploit/i],
+    ['Exploit', 'Change your play to punish someone’s mistakes.', /\bexploit/i],
     ['Solver', 'Software that works out near-unbeatable play.', /\bsolvers?\b/i],
     ['Open', 'The first raise before the flop.', /\bopen(s|er|ing|ed)?\b(?!-)/i],
     ['Limp', 'To just call the big blind instead of raising.', /\blimp/i],
