@@ -180,7 +180,7 @@
     foot('<div class="feedback ' + cls + '" role="status"><div class="badge">' + (cls === 'no' ? CROSS : CHECK) + '</div><div><b>' + title + '</b><span>' + text + '</span></div></div>' +
       '<button class="btn ' + (cls === 'ok' ? 'good' : 'primary') + '" id="cont">' + btn + '</button>');
     $('cont').addEventListener('click', next);
-    setTimeout(function () { var c = $('cont'); if (c) c.focus({ preventScroll: true }); }, 50);
+    $('cont').focus({ preventScroll: true }); // before any smooth scroll, so it can't interrupt it
   }
   function reveal(el) { // scroll down only if the new block doesn't fit
     var b = $('sBody'), v = b.getBoundingClientRect(), e = el.getBoundingClientRect();
@@ -212,8 +212,8 @@
   }
   function phase(tag, text) { return '<div class="phase"><span class="tag">' + tag + '</span>' + text + (ss.combo >= 2 ? '<span class="combo">' + ss.combo + ' in a row</span>' : '') + '</div>'; }
   function renderQuiz(c) {
-    var first = !ss.misses[c.id], ch = choices(c.opts, function (ok) { answerCard(c, ok, first); });
-    body(phase(ss.kind === 'review' ? 'Review' : 'Quiz', (ss.correct + 1) + ' of ' + ss.qTotal + (first ? '' : ' · try again')) + '<div class="enter"><h2 class="question">' + esc(c.q) + '</h2>' + ch.html + '</div>');
+    var first = !ss.misses[c.id], fresh = ss.queue.filter(function (id) { return !ss.misses[id]; }).length, ch = choices(c.opts, function (ok) { answerCard(c, ok, first); });
+    body(phase(first ? (ss.kind === 'review' ? 'Review' : 'Quiz') : 'Missed cards', first ? (ss.qTotal - fresh + 1) + ' of ' + ss.qTotal : ss.queue.length + ' left') + '<div class="enter"><h2 class="question">' + esc(c.q) + '</h2>' + ch.html + '</div>');
     foot(''); ch.bind();
   }
   function answerCard(c, ok, first) {
@@ -225,10 +225,10 @@
       st.learnt = true; st.due = st.box ? addDays(GAP_DAYS[st.box]) : today();
     } else {
       ss.combo = 0; ss.misses[c.id] = (ss.misses[c.id] || 0) + 1;
-      ss.queue.splice(Math.min(ss.queue.length, 2 + Math.floor(Math.random() * 2)), 0, c.id);
+      ss.queue.push(c.id); // missed cards wait until every other card is done
     }
     gain(x); persist(); head(ss.correct / ss.qTotal);
-    feedback(ok ? 'ok' : 'no', ok ? praise() + ' +' + x + ' XP' : 'Not quite', ok ? esc(c.back) : 'It comes back in a moment.', 'Continue', render);
+    feedback(ok ? 'ok' : 'no', ok ? praise() + ' +' + x + ' XP' : 'Not quite', ok ? esc(c.back) : 'It comes back at the end of the ' + ss.kind + '.', 'Continue', render);
     if (!ok) {
       var t = document.createElement('div'); t.className = 'teach';
       t.innerHTML = '<div class="term-title">' + esc(c.front) + '</div><div class="answer">' + esc(c.back) + '</div>';

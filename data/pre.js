@@ -15,8 +15,8 @@ window.BOOK = { parts: { pre: [], post: [] }, units: {} };
   B.chapter('pre', 1, 'Fundamentals', [
     ['1a', 'Hands and combos', [
       ['Where profit comes from', 'In the long run, where does your poker profit come from?', ['Opponents\' mistakes minus your own', 'Being dealt more premium hands', 'Winning a high share of your pots', 'Bluffing more than the table does'], 'Cards even out. Profit is what opponents lose through errors, less what you lose through yours.'],
-      ['169 and 1,326', 'How many two-card combos are there in total?', ['1,326', '169', '2,652', '1,024'], '1,326 exact combos. They collapse into 169 different starting hands once suits don\'t matter.'],
-      ['Combos per hand type', 'How many combos: a pair, a suited hand, an offsuit hand?', ['6, 4, 12', '4, 6, 12', '6, 12, 4', '3, 4, 16'], 'Pair 6, suited 4, offsuit 12. Any unpaired hand has 4 + 12 = 16.'],
+      ['169 and 1,326', 'How many two-card combos are there in total?', ['1,326', '169', '2,652', '1,024'], 'A combo is one exact set of two cards, like A♠K♦. There are 1,326. Ignore the suits and only 169 different hands are left.'],
+      ['Combos per hand type', 'How many ways can you be dealt AA, then AKs (suited), then AKo (offsuit)?', ['6, 4, 12', '4, 6, 12', '6, 12, 4', '3, 4, 16'], 'Each way is one combo. AA: 6 pairs of aces. AKs: one per suit, so 4. AKo: 4 aces × 3 kings of another suit = 12.'],
       ['Share of hands dealt', 'Roughly how often are you dealt a pocket pair?', ['6% of the time', '12% of the time', '24% of the time', '3% of the time'], 'Pairs 78 combos (5.9%), suited 312 (23.5%), offsuit 936 (70.6%).'],
       ['Counting with blockers', 'Board has an ace and a jack. You hold one ace. How many AJ combos can they have?', ['6', '9', '16', '4'], '2 aces left × 3 jacks left = 6. Multiply the cards that remain.'],
       ['Why offsuit hands matter', 'Why does adding one offsuit hand to a range matter more than one suited hand?', ['It adds three times the combos', 'It wins more often at showdown', 'It is harder for them to read', 'It blocks more of their pairs'], '12 combos against 4. Offsuit hands make a range wide very quickly.']
