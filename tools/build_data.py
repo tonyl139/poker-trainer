@@ -54,6 +54,8 @@ for p in sorted(glob.glob(os.path.join(HERE, "out", "*_*.json"))):
             else:
                 line.append(s)
         hs.append(dict(id="%s-%d" % (d["id"], i), s=h["seat"], c=h["hero"], v=h["vill"], l=line))
+    # drop hands with a rarely reached spot where the solver hasn't settled: a play it often picks still costs over 3% of the pot
+    hs = [h for h in hs if not any(x.get("a") and len(x["a"]) > 1 and any(f >= .12 and max(x["e"]) - e > .03 * x["p"] for f, e in zip(x["f"], x["e"])) for x in h["l"])]
     spots.append(dict(id=d["id"], form=d["form"], flop=d["flop"], pot=d["pot"], st=d["stack"], x=d["expl"], n=nodes, hands=hs))
 dump("hands.js", "SPOTS", spots, "Hands played out by tools/solve.cpp. Amounts are in hundredths of a big blind.")
 print(len(cs), "charts,", len(eq), "equities,", len(pf), "depths,", len(spots), "spots,", sum(len(s["hands"]) for s in spots), "hands")
